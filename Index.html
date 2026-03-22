@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Combustível Ideal</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e0f;
+  --surface: #111618;
+  --surface2: #161c1e;
+  --border: #1e2729;
+  --green: #00e5a0;
+  --green-dim: #00c48a;
+  --amber: #ffb830;
+  --amber-dim: #e0a020;
+  --red: #ff4d6a;
+  --text: #e8f0f0;
+  --text-dim: #7a9090;
+  --text-muted: #3a5050;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --radius: 16px;
+  --radius-sm: 10px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── BG noise ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── LAYOUT ── */
+.app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; position: relative; z-index: 1; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  padding: 24px 0;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+}
+
+.logo {
+  padding: 0 20px 28px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.logo-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-icon {
+  width: 38px; height: 38px;
+  background: var(--green);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.logo-text {
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--text);
+}
+.logo-text span { color: var(--green); }
+
+nav { flex: 1; padding: 0 10px; }
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all .2s;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-dim);
+  margin-bottom: 2px;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: rgba(0,229,160,.1); color: var(--green); }
+.nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+.sidebar-bottom {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ── MAIN ── */
+.main { margin-left: 240px; padding: 32px; min-height: 100vh; }
+
+/* ── VIEWS ── */
+.view { display: none; }
+.view.active { display: block; animation: fadeIn .3s ease; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ── PAGE HEADER ── */
+.page-header { margin-bottom: 28px; }
+.page-header h1 { font-family: var(--font-head); font-size: 28px; font-weight: 800; letter-spacing: -.5px; }
+.page-header p { color: var(--text-dim); font-size: 14px; margin-top: 4px; }
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+}
+
+.card-title {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+  margin-bottom: 16px;
+}
+
+/* ── GRID ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.gap-16 { gap: 16px; }
+
+/* ── INPUTS ── */
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 12px; font-weight: 500; color: var(--text-dim); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+.field input, .field select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  padding: 10px 12px;
+  outline: none;
+  transition: border-color .2s;
+  appearance: none;
+}
+.field input:focus, .field select:focus { border-color: var(--green); }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all .2s;
+}
+.btn-primary { background: var(--green); color: #000; }
+.btn-primary:hover { background: var(--green-dim); }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { border-color: var(--green); color: var(--green); }
+.btn-danger { background: rgba(255,77,106,.12); color: var(--red); border: 1px solid rgba(255,77,106,.2); }
+.btn-sm { padding: 7px 12px; font-size: 12px; }
+
+/* ── RESULT BOX ── */
+.result-box {
+  border-radius: var(--radius);
+  padding: 24px;
+  text-align: center;
+  margin-top: 20px;
+  position: relative;
+  overflow: hidden;
+  transition: all .4s ease;
+}
+
+.result-box.green {
+  background: rgba(0,229,160,.07);
+  border: 1.5px solid rgba(0,229,160,.25);
+}
+.result-box.amber {
+  background: rgba(255,184,48,.07);
+  border: 1.5px solid rgba(255,184,48,.25);
+}
+.result-box.neutral {
+  background: var(--surface2);
+  border: 1.5px solid var(--border);
+}
+
+.result-fuel {
+  font-family: var(--font-head);
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.result-box.green .result-fuel { color: var(--green); }
+.result-box.amber .result-fuel { color: var(--amber); }
+
+.result-subtitle { font-size: 13px; color: var(--text-dim); }
+
+.balance-bar {
+  margin-top: 20px;
+  height: 8px;
+  background: var(--surface2);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.balance-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width .6s ease, background .4s;
+}
+
+/* ── STAT CHIPS ── */
+.stats-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+.stat-chip {
+  flex: 1;
+  min-width: 110px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  text-align: center;
+}
+.stat-chip .val { font-family: var(--font-head); font-size: 20px; font-weight: 700; }
+.stat-chip .lbl { font-size: 11px; color: var(--text-dim); margin-top: 2px; text-transform: uppercase; letter-spacing: .5px; }
+.stat-chip.green .val { color: var(--green); }
+.stat-chip.amber .val { color: var(--amber); }
+
+/* ── BADGE ── */
+.badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge-green { background: rgba(0,229,160,.12); color: var(--green); }
+.badge-amber { background: rgba(255,184,48,.12); color: var(--amber); }
+.badge-red { background: rgba(255,77,106,.12); color: var(--red); }
+
+/* ── TABLE ── */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  font-weight: 500;
+}
+tbody td { padding: 11px 12px; border-bottom: 1px solid var(--border); color: var(--text-dim); }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: rgba(255,255,255,.02); }
+
+/* ── FUEL GAUGE ── */
+.gauge-wrap { position: relative; width: 160px; height: 90px; margin: 0 auto; }
+.gauge-wrap svg { width: 100%; height: 100%; }
+
+/* ── MAP PLACEHOLDER ── */
+.map-area {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+.map-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 30px 30px;
+  opacity: .4;
+}
+.map-pin { font-size: 36px; position: relative; z-index: 1; }
+.map-label { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--text-dim); background: var(--surface); padding: 5px 12px; border-radius: 99px; border: 1px solid var(--border); white-space: nowrap; }
+
+/* ── POSTO CARDS ── */
+.posto-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
+.posto-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  cursor: pointer;
+  transition: border-color .2s;
+}
+.posto-card:hover { border-color: var(--green); }
+.posto-name { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.posto-dist { font-size: 11px; color: var(--text-muted); margin-bottom: 10px; }
+.posto-prices { display: flex; gap: 8px; }
+.fuel-tag {
+  flex: 1;
+  text-align: center;
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 11px;
+}
+.fuel-tag .ft-lbl { color: var(--text-muted); font-size: 10px; }
+.fuel-tag .ft-val { font-weight: 700; font-size: 13px; color: var(--text); }
+
+/* ── ALERT ── */
+.alert-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+}
+.alert-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.alert-text { flex: 1; font-size: 13px; }
+.alert-time { font-size: 11px; color: var(--text-muted); }
+
+/* ── VIAGEM ── */
+.viagem-result {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+/* ── PROGRESS ── */
+.progress-bar { height: 6px; background: var(--surface2); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+.progress-fill { height: 100%; border-radius: 99px; background: var(--green); transition: width .5s ease; }
+
+/* ── CHART MINI ── */
+.chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 80px; }
+.chart-bar {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  transition: height .4s ease;
+  position: relative;
+}
+.chart-bar span { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 9px; color: var(--text-dim); white-space: nowrap; }
+
+/* ── TOAST ── */
+#toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--surface);
+  border: 1px solid var(--green);
+  border-radius: var(--radius-sm);
+  padding: 12px 18px;
+  font-size: 13px;
+  color: var(--green);
+  z-index: 9999;
+  display: none;
+  animation: slideUp .3s ease;
+  max-width: 280px;
+}
+@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ── TOGGLE ── */
+.toggle-row { display: flex; gap: 4px; background: var(--surface2); border-radius: var(--radius-sm); padding: 4px; margin-bottom: 20px; }
+.toggle-btn { flex: 1; padding: 8px; border-radius: 8px; border: none; background: none; color: var(--text-dim); font-family: var(--font-body); font-size: 13px; cursor: pointer; transition: all .2s; }
+.toggle-btn.active { background: var(--green); color: #000; font-weight: 600; }
+
+/* ── BOTTOM NAV (mobile) ── */
+.bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  z-index: 300;
+  padding: 4px 0 env(safe-area-inset-bottom, 4px);
+}
+.bottom-nav-inner { display: flex; justify-content: space-around; }
+.bnav-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  gap: 2px; padding: 6px 2px; cursor: pointer; border-radius: 8px;
+  transition: all .18s; font-size: 9px; color: var(--text-muted);
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.bnav-item .bicon { font-size: 20px; line-height: 1; }
+.bnav-item.active { color: var(--green); }
+/* ── MOBILE HEADER ── */
+.mobile-header {
+  display: none; position: fixed; top: 0; left: 0; right: 0; height: 52px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  z-index: 200; align-items: center; padding: 0 16px; gap: 10px;
+}
+.mobile-header .logo-icon { width: 30px; height: 30px; font-size: 14px; flex-shrink:0; }
+.mobile-header .logo-text { font-size: 13px; }
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .mobile-header { display: flex; }
+  .bottom-nav { display: block; }
+  .main { margin-left: 0; padding: 68px 14px 84px; }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .page-header h1 { font-size: 20px; }
+  .result-fuel { font-size: 30px; }
+  .card { padding: 14px; }
+  .posto-list { grid-template-columns: 1fr 1fr; }
+  .alert-item { flex-wrap: wrap; }
+  .alert-time { width: 100%; }
+  .rep-grid { grid-template-columns: 1fr 1fr !important; }
+  .rep-grid .rep-full { grid-column: 1/-1; }
+}
+@media (max-width: 400px) {
+  .posto-list { grid-template-columns: 1fr; }
+  .stats-row .stat-chip { min-width: 80px; }
+}
+.mobile-menu { display: none; }
+
+.divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+.section-space { margin-bottom: 20px; }
+
+/* ── VEHICLE SELECTOR PILLS ── */
+.pill-select { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.pill {
+  padding: 5px 12px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text-dim);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all .2s;
+}
+.pill:hover, .pill.active { border-color: var(--green); color: var(--green); background: rgba(0,229,160,.06); }
+
+/* loading spin */
+.spin { animation: spin 1s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+<!-- Mobile header -->
+<div class="mobile-header" id="mobile-header">
+  <div class="logo-icon">⛽</div>
+  <div class="logo-text">Combustível <span>Ideal</span></div>
+</div>
+<!-- Bottom nav -->
+<div class="bottom-nav">
+  <div class="bottom-nav-inner">
+    <div class="bnav-item active" id="bnav-comparar" onclick="showView('comparar')">
+      <span class="bicon">⚡</span><span>Comparar</span>
+    </div>
+    <div class="bnav-item" id="bnav-veiculo" onclick="showView('veiculo')">
+      <span class="bicon">🚗</span><span>Veículo</span>
+    </div>
+    <div class="bnav-item" id="bnav-historico" onclick="showView('historico')">
+      <span class="bicon">📋</span><span>Histórico</span>
+    </div>
+    <div class="bnav-item" id="bnav-postos" onclick="showView('postos')">
+      <span class="bicon">📍</span><span>Postos</span>
+    </div>
+    <div class="bnav-item" id="bnav-alertas" onclick="showView('alertas')">
+      <span class="bicon">🔔</span><span>Alertas</span>
+    </div>
+    <div class="bnav-item" id="bnav-viagem" onclick="showView('viagem')">
+      <span class="bicon">🗺️</span><span>Viagem</span>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="logo">
+      <div class="logo-mark">
+        <div class="logo-icon">⛽</div>
+        <div class="logo-text">Combustível<br><span>Ideal</span></div>
+      </div>
+    </div>
+    <nav>
+      <div class="nav-item active" onclick="showView('comparar')">
+        <span class="icon">⚡</span> Comparar Agora
+      </div>
+      <div class="nav-item" onclick="showView('veiculo')">
+        <span class="icon">🚗</span> Meu Veículo
+      </div>
+      <div class="nav-item" onclick="showView('historico')">
+        <span class="icon">📋</span> Histórico
+      </div>
+      <div class="nav-item" onclick="showView('postos')">
+        <span class="icon">📍</span> Postos Próximos
+      </div>
+      <div class="nav-item" onclick="showView('alertas')">
+        <span class="icon">🔔</span> Alertas
+        <span class="badge badge-amber" id="alert-count" style="margin-left:auto">2</span>
+      </div>
+      <div class="nav-item" onclick="showView('viagem')">
+        <span class="icon">🗺️</span> Modo Viagem
+      </div>
+    </nav>
+    <div class="sidebar-bottom">v1.0 · Combustível Ideal<br>Dados atualizados em tempo real</div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- ══ COMPARAR ══ -->
+    <div class="view active" id="view-comparar">
+      <div class="page-header">
+        <h1>⚡ Comparar Combustível</h1>
+        <p>Informe os preços e descubra qual compensa mais abastecer hoje</p>
+      </div>
+
+      <div class="grid-2 gap-16">
+        <div class="card">
+          <div class="card-title">Preços Atuais</div>
+          <div class="field">
+            <label>🟢 Preço do Etanol (R$/L)</label>
+            <input type="number" id="preco-etanol" step="0.01" min="0" value="3.49" oninput="calcular()">
+          </div>
+          <div class="field">
+            <label>🔵 Preço da Gasolina (R$/L)</label>
+            <input type="number" id="preco-gasolina" step="0.01" min="0" value="5.89" oninput="calcular()">
+          </div>
+
+          <div class="divider"></div>
+          <div class="card-title">Veículo Selecionado</div>
+
+          <div id="veiculo-resumo" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:13px;">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <div style="font-weight:600;color:var(--text)" id="res-modelo">Honda Civic 2022</div>
+                <div style="color:var(--text-dim);font-size:12px;margin-top:2px" id="res-motor">2.0 Flex</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="showView('veiculo')">Alterar</button>
+            </div>
+            <div style="display:flex;gap:16px;margin-top:10px">
+              <div><span style="color:var(--text-muted);font-size:11px">Gasolina</span><br><span id="res-cons-g" style="font-weight:600">13.5 km/l</span></div>
+              <div><span style="color:var(--text-muted);font-size:11px">Etanol</span><br><span id="res-cons-e" style="font-weight:600">9.8 km/l</span></div>
+              <div><span style="color:var(--text-muted);font-size:11px">Ponto Equil.</span><br><span id="res-pe" style="font-weight:600;color:var(--amber)">72.6%</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column">
+          <div class="card-title">Resultado</div>
+          <div id="resultado-box" class="result-box neutral">
+            <div class="result-fuel" id="resultado-fuel">—</div>
+            <div class="result-subtitle" id="resultado-sub">Insira os preços ao lado</div>
+            <div class="balance-bar" style="margin-top:16px">
+              <div class="balance-fill" id="balance-fill" style="width:0%;background:var(--green)"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:4px">
+              <span>Etanol</span>
+              <span id="relacao-txt">—</span>
+              <span>Gasolina</span>
+            </div>
+          </div>
+
+          <div class="stats-row" id="stats-row" style="display:none">
+            <div class="stat-chip green">
+              <div class="val" id="stat-tank">—</div>
+              <div class="lbl">Econ/tanque</div>
+            </div>
+            <div class="stat-chip green">
+              <div class="val" id="stat-mes">—</div>
+              <div class="lbl">Econ/mês</div>
+            </div>
+            <div class="stat-chip green">
+              <div class="val" id="stat-ano">—</div>
+              <div class="lbl">Econ/ano</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- mini chart -->
+      <div class="card section-space">
+        <div class="card-title">Comparativo Visual · Custo por 100km</div>
+        <div id="chart-area" style="display:flex;align-items:flex-end;gap:16px;height:100px;margin-top:8px">
+          <div style="flex:1;text-align:center">
+            <div style="position:relative;height:80px;display:flex;align-items:flex-end;justify-content:center">
+              <div id="bar-etanol" style="width:60%;border-radius:6px 6px 0 0;background:var(--green);transition:height .5s ease;height:60%;display:flex;align-items:flex-start;justify-content:center;padding-top:6px">
+                <span id="bar-etanol-val" style="font-size:12px;color:#000;font-weight:700">R$0</span>
+              </div>
+            </div>
+            <div style="font-size:12px;color:var(--text-dim);margin-top:6px">🟢 Etanol</div>
+          </div>
+          <div style="flex:1;text-align:center">
+            <div style="position:relative;height:80px;display:flex;align-items:flex-end;justify-content:center">
+              <div id="bar-gasolina" style="width:60%;border-radius:6px 6px 0 0;background:#3a7aff;transition:height .5s ease;height:80%;display:flex;align-items:flex-start;justify-content:center;padding-top:6px">
+                <span id="bar-gasolina-val" style="font-size:12px;color:#fff;font-weight:700">R$0</span>
+              </div>
+            </div>
+            <div style="font-size:12px;color:var(--text-dim);margin-top:6px">🔵 Gasolina</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ VEÍCULO ══ -->
+    <div class="view" id="view-veiculo">
+      <div class="page-header">
+        <h1>🚗 Meu Veículo</h1>
+        <p>Selecione seu carro para calcular o ponto de equilíbrio real</p>
+      </div>
+
+      <div class="grid-2 gap-16">
+        <div class="card">
+          <div class="card-title">Selecionar Modelo</div>
+
+          <div class="field">
+            <label>Marca</label>
+            <select id="sel-marca" onchange="atualizarModelos()">
+              <option value="">Selecione a marca...</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Modelo</label>
+            <select id="sel-modelo" onchange="atualizarVersoes()">
+              <option value="">Selecione o modelo...</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Versão / Motor</label>
+            <select id="sel-versao" onchange="selecionarVersao()">
+              <option value="">Selecione a versão...</option>
+            </select>
+          </div>
+
+          <div class="divider"></div>
+          <div class="card-title">Ou inserir manualmente</div>
+          <div class="grid-2 gap-16">
+            <div class="field">
+              <label>Consumo gasolina (km/l)</label>
+              <input type="number" id="manual-g" step="0.1" placeholder="ex: 13.5" oninput="atualizarManual()">
+            </div>
+            <div class="field">
+              <label>Consumo etanol (km/l)</label>
+              <input type="number" id="manual-e" step="0.1" placeholder="ex: 9.8" oninput="atualizarManual()">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="salvarVeiculo()">💾 Salvar Veículo</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Dados do Veículo Atual</div>
+          <div id="veiculo-dados">
+            <div style="text-align:center;padding:30px 0;color:var(--text-muted)">
+              <div style="font-size:32px;margin-bottom:8px">🚘</div>
+              <div>Nenhum veículo selecionado</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Base de dados -->
+      <div class="card section-space" style="margin-top:16px">
+        <div class="card-title">Base de Dados · Veículos Flex</div>
+        <div class="table-wrap">
+          <table id="tabela-veiculos">
+            <thead>
+              <tr>
+                <th>Marca/Modelo</th>
+                <th>Versão</th>
+                <th>Gasolina</th>
+                <th>Etanol</th>
+                <th>P. Equilíbrio</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tabela-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ HISTÓRICO ══ -->
+    <div class="view" id="view-historico">
+      <div class="page-header">
+        <h1>📋 Histórico de Abastecimentos</h1>
+        <p>Registre seus abastecimentos e acompanhe o consumo real</p>
+      </div>
+
+      <div class="grid-2 gap-16">
+        <div class="card">
+          <div class="card-title">Novo Abastecimento</div>
+          <div class="field">
+            <label>Data</label>
+            <input type="date" id="h-data">
+          </div>
+          <div class="field">
+            <label>Posto</label>
+            <input type="text" id="h-posto" placeholder="Nome do posto...">
+          </div>
+          <div class="grid-2 gap-16">
+            <div class="field">
+              <label>Tipo</label>
+              <select id="h-tipo">
+                <option value="gasolina">🔵 Gasolina</option>
+                <option value="etanol">🟢 Etanol</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Preço (R$/L)</label>
+              <input type="number" id="h-preco" step="0.01" placeholder="0.00">
+            </div>
+          </div>
+          <div class="grid-2 gap-16">
+            <div class="field">
+              <label>Litros</label>
+              <input type="number" id="h-litros" step="0.1" placeholder="0.0">
+            </div>
+            <div class="field">
+              <label>Km atual</label>
+              <input type="number" id="h-km" placeholder="0">
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="registrarAbastecimento()" style="width:100%">+ Registrar</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Consumo Real</div>
+          <div id="consumo-real-box">
+            <div style="text-align:center;padding:20px 0;color:var(--text-muted)">
+              <div style="font-size:28px;margin-bottom:6px">📊</div>
+              <div style="font-size:13px">Registre abastecimentos para ver o consumo real</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">Últimos Abastecimentos</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Posto</th>
+                <th>Tipo</th>
+                <th>Preço</th>
+                <th>Litros</th>
+                <th>Km</th>
+                <th>Total</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="historico-body">
+              <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:20px">Nenhum abastecimento registrado</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ POSTOS ══ -->
+    <div class="view" id="view-postos">
+      <div class="page-header">
+        <h1>📍 Postos Próximos</h1>
+        <p>Postos na sua região com preços atualizados pelos usuários</p>
+      </div>
+
+      <div class="card section-space">
+        <div class="map-area">
+          <div class="map-grid"></div>
+          <div style="text-align:center;position:relative;z-index:1">
+            <div class="map-pin">📍</div>
+            <div style="font-size:13px;color:var(--text-dim);margin-top:8px">Detectando localização...</div>
+            <button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="detectarLocalizacao()">🗺️ Usar minha localização</button>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:8px">O navegador pedirá permissão de localização</div>
+          </div>
+          <div class="map-label" id="map-label">Nenhuma localização detectada</div>
+        </div>
+      </div>
+
+      <div id="postos-list">
+        <div class="posto-list" id="postos-grid"></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">Reportar Preço</div>
+        <div class="field">
+          <label>Posto</label>
+          <input type="text" id="rep-posto" placeholder="Nome do posto...">
+        </div>
+        <div class="grid-2 gap-16">
+          <div class="field">
+            <label>Gasolina R$/L</label>
+            <input type="number" id="rep-gas" step="0.01" placeholder="0.00">
+          </div>
+          <div class="field">
+            <label>Etanol R$/L</label>
+            <input type="number" id="rep-eta" step="0.01" placeholder="0.00">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="reportarPreco()" style="width:100%">✅ Reportar Preço</button>
+      </div>
+    </div>
+
+    <!-- ══ ALERTAS ══ -->
+    <div class="view" id="view-alertas">
+      <div class="page-header">
+        <h1>🔔 Alertas de Preço</h1>
+        <p>Configure alertas para saber quando o combustível compensa</p>
+      </div>
+
+      <div class="grid-2 gap-16">
+        <div class="card">
+          <div class="card-title">Novo Alerta</div>
+          <div class="field">
+            <label>Tipo</label>
+            <select id="alerta-tipo">
+              <option>Etanol ultrapassar ponto de equilíbrio</option>
+              <option>Gasolina cair abaixo de</option>
+              <option>Etanol cair abaixo de</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Posto (opcional)</label>
+            <input type="text" id="alerta-posto" placeholder="Qualquer posto...">
+          </div>
+          <div class="field">
+            <label>Valor de referência (R$/L)</label>
+            <input type="number" id="alerta-valor" step="0.01" placeholder="0.00">
+          </div>
+          <button class="btn btn-primary" onclick="criarAlerta()">🔔 Criar Alerta</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Status Atual</div>
+          <div id="alert-status-box">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+              <div style="width:10px;height:10px;border-radius:50%;background:var(--green)"></div>
+              <span style="font-size:13px">Ponto de equilíbrio: <strong id="pe-status">72.6%</strong></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+              <div style="width:10px;height:10px;border-radius:50%;background:var(--amber)" id="dot-relacao"></div>
+              <span style="font-size:13px">Relação atual: <strong id="relacao-status">—</strong></span>
+            </div>
+            <div style="padding:12px;background:var(--surface2);border-radius:var(--radius-sm);font-size:12px;color:var(--text-dim)">
+              Insira os preços na tela "Comparar" para ver o status em tempo real.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">Alertas Ativos</div>
+        <div id="alertas-lista">
+          <div class="alert-item">
+            <div class="alert-dot" style="background:var(--green)"></div>
+            <div class="alert-text">Etanol ultrapassou ponto de equilíbrio — <strong>Ipiranga Centro</strong></div>
+            <div class="alert-time">Hoje 14:32</div>
+            <span class="badge badge-green">✓ Ativo</span>
+          </div>
+          <div class="alert-item">
+            <div class="alert-dot" style="background:var(--amber)"></div>
+            <div class="alert-text">Gasolina abaixo de R$ 5,80 em qualquer posto</div>
+            <div class="alert-time">Ontem</div>
+            <span class="badge badge-amber">⏳ Aguardando</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ VIAGEM ══ -->
+    <div class="view" id="view-viagem">
+      <div class="page-header">
+        <h1>🗺️ Modo Viagem</h1>
+        <p>Calcule o custo estimado de qualquer deslocamento</p>
+      </div>
+
+      <div class="grid-2 gap-16">
+        <div class="card">
+          <div class="card-title">Dados da Viagem</div>
+          <div class="field">
+            <label>Distância (km)</label>
+            <input type="number" id="v-dist" placeholder="ex: 250" oninput="calcularViagem()">
+          </div>
+          <div class="grid-2 gap-16">
+            <div class="field">
+              <label>Preço etanol (R$/L)</label>
+              <input type="number" id="v-eta" step="0.01" placeholder="0.00" oninput="calcularViagem()">
+            </div>
+            <div class="field">
+              <label>Preço gasolina (R$/L)</label>
+              <input type="number" id="v-gas" step="0.01" placeholder="0.00" oninput="calcularViagem()">
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div class="card-title">Consumo do Veículo</div>
+          <div class="grid-2 gap-16">
+            <div class="field">
+              <label>Km/l gasolina</label>
+              <input type="number" id="v-cons-g" step="0.1" oninput="calcularViagem()">
+            </div>
+            <div class="field">
+              <label>Km/l etanol</label>
+              <input type="number" id="v-cons-e" step="0.1" oninput="calcularViagem()">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Tanque do veículo (litros)</label>
+            <input type="number" id="v-tanque" placeholder="ex: 50" value="50" oninput="calcularViagem()">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Resultado da Viagem</div>
+          <div id="viagem-resultado">
+            <div style="text-align:center;padding:30px 0;color:var(--text-muted)">
+              <div style="font-size:32px;margin-bottom:8px">🛣️</div>
+              <div>Preencha os dados para calcular</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">Comparativo · Etanol vs Gasolina</div>
+        <div id="viagem-comparativo" style="padding:16px 0;color:var(--text-muted);text-align:center;font-size:13px">
+          Insira os dados acima para ver o comparativo
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  DATABASE DE VEÍCULOS
+// ═══════════════════════════════════════
+const veiculosDB = [
+  // ── CHEVROLET ──
+  { marca:'Chevrolet', modelo:'Onix', versao:'1.0 Turbo AT (2020+)', gas:14.5, eta:10.1 },
+  { marca:'Chevrolet', modelo:'Onix', versao:'1.0 Turbo MT (2020+)', gas:15.2, eta:10.6 },
+  { marca:'Chevrolet', modelo:'Onix', versao:'1.0 Aspirado MT (2013-2019)', gas:12.8, eta:9.0 },
+  { marca:'Chevrolet', modelo:'Onix', versao:'1.4 LTZ AT (2013-2019)', gas:11.8, eta:8.3 },
+  { marca:'Chevrolet', modelo:'Onix Plus', versao:'1.0 Turbo AT', gas:14.2, eta:9.9 },
+  { marca:'Chevrolet', modelo:'Onix Plus', versao:'1.0 Turbo MT', gas:14.8, eta:10.4 },
+  { marca:'Chevrolet', modelo:'Tracker', versao:'1.2 Turbo AT (2021+)', gas:13.8, eta:9.6 },
+  { marca:'Chevrolet', modelo:'Tracker', versao:'1.0 Turbo MT (2021+)', gas:14.3, eta:10.0 },
+  { marca:'Chevrolet', modelo:'Tracker', versao:'1.4 Turbo AT (2017-2020)', gas:12.5, eta:8.7 },
+  { marca:'Chevrolet', modelo:'Equinox', versao:'1.5 Turbo AT', gas:12.0, eta:8.4 },
+  { marca:'Chevrolet', modelo:'Spin', versao:'1.8 LTZ AT', gas:11.5, eta:8.1 },
+  { marca:'Chevrolet', modelo:'Spin', versao:'1.8 LT MT', gas:12.0, eta:8.4 },
+  { marca:'Chevrolet', modelo:'Montana', versao:'1.2 Turbo AT (2023+)', gas:14.0, eta:9.8 },
+  { marca:'Chevrolet', modelo:'Montana', versao:'2.5 Flex MT (anterior)', gas:11.0, eta:7.7 },
+  { marca:'Chevrolet', modelo:'S10', versao:'2.8 Diesel AT', gas:10.5, eta:0 },
+  { marca:'Chevrolet', modelo:'S10', versao:'2.5 Flex MT', gas:11.0, eta:7.7 },
+  { marca:'Chevrolet', modelo:'Cruze', versao:'1.4 Turbo AT Sport6', gas:13.5, eta:9.4 },
+  { marca:'Chevrolet', modelo:'Cruze', versao:'1.4 Turbo MT', gas:14.2, eta:9.9 },
+  { marca:'Chevrolet', modelo:'Cobalt', versao:'1.8 LTZ AT', gas:12.0, eta:8.4 },
+  { marca:'Chevrolet', modelo:'Camaro', versao:'6.2 V8 AT SS', gas:8.0, eta:0 },
+  // ── VOLKSWAGEN ──
+  { marca:'Volkswagen', modelo:'Polo', versao:'1.0 TSI MT (2018+)', gas:15.2, eta:10.7 },
+  { marca:'Volkswagen', modelo:'Polo', versao:'1.0 TSI AT (2018+)', gas:14.5, eta:10.1 },
+  { marca:'Volkswagen', modelo:'Polo', versao:'1.6 MSI MT (anterior)', gas:12.5, eta:8.7 },
+  { marca:'Volkswagen', modelo:'Virtus', versao:'1.0 TSI MT', gas:15.0, eta:10.5 },
+  { marca:'Volkswagen', modelo:'Virtus', versao:'1.0 TSI AT', gas:14.3, eta:10.0 },
+  { marca:'Volkswagen', modelo:'Virtus', versao:'1.6 MSI MT', gas:12.3, eta:8.6 },
+  { marca:'Volkswagen', modelo:'Gol', versao:'1.0 MPI MT (2017-2022)', gas:12.0, eta:8.4 },
+  { marca:'Volkswagen', modelo:'Gol', versao:'1.6 MSI MT (2017-2022)', gas:11.5, eta:8.1 },
+  { marca:'Volkswagen', modelo:'Voyage', versao:'1.6 MSI MT', gas:11.8, eta:8.3 },
+  { marca:'Volkswagen', modelo:'T-Cross', versao:'1.0 TSI MT', gas:13.5, eta:9.5 },
+  { marca:'Volkswagen', modelo:'T-Cross', versao:'1.0 TSI AT', gas:13.0, eta:9.1 },
+  { marca:'Volkswagen', modelo:'T-Cross', versao:'1.4 TSI AT', gas:12.5, eta:8.7 },
+  { marca:'Volkswagen', modelo:'Taos', versao:'1.4 TSI AT 4x2', gas:12.8, eta:9.0 },
+  { marca:'Volkswagen', modelo:'Taos', versao:'1.4 TSI AT 4x4', gas:12.0, eta:8.4 },
+  { marca:'Volkswagen', modelo:'Tiguan', versao:'1.4 TSI AT', gas:12.0, eta:8.4 },
+  { marca:'Volkswagen', modelo:'Amarok', versao:'3.0 V6 TDI AT', gas:9.5, eta:0 },
+  { marca:'Volkswagen', modelo:'Amarok', versao:'2.0 BiTDI AT', gas:10.2, eta:0 },
+  { marca:'Volkswagen', modelo:'Saveiro', versao:'1.6 MSI MT Robust', gas:11.8, eta:8.3 },
+  { marca:'Volkswagen', modelo:'Fox', versao:'1.6 MSI MT (até 2020)', gas:12.0, eta:8.4 },
+  { marca:'Volkswagen', modelo:'Jetta', versao:'1.4 TSI AT', gas:14.0, eta:9.8 },
+  { marca:'Volkswagen', modelo:'Golf', versao:'1.4 TSI AT', gas:13.5, eta:9.4 },
+  // ── FIAT ──
+  { marca:'Fiat', modelo:'Mobi', versao:'1.0 Fire MT Drive', gas:13.0, eta:9.1 },
+  { marca:'Fiat', modelo:'Mobi', versao:'1.0 Fire MT Like', gas:13.5, eta:9.4 },
+  { marca:'Fiat', modelo:'Argo', versao:'1.0 Drive MT', gas:13.5, eta:9.5 },
+  { marca:'Fiat', modelo:'Argo', versao:'1.3 Drive AT GSR', gas:13.2, eta:9.2 },
+  { marca:'Fiat', modelo:'Argo', versao:'1.8 Precision AT', gas:12.0, eta:8.4 },
+  { marca:'Fiat', modelo:'Cronos', versao:'1.3 Drive MT GSR', gas:13.8, eta:9.7 },
+  { marca:'Fiat', modelo:'Cronos', versao:'1.3 Drive AT GSR', gas:13.0, eta:9.1 },
+  { marca:'Fiat', modelo:'Pulse', versao:'1.0 Turbo AT Drive', gas:14.2, eta:9.9 },
+  { marca:'Fiat', modelo:'Pulse', versao:'1.0 Turbo MT Drive', gas:14.8, eta:10.4 },
+  { marca:'Fiat', modelo:'Pulse', versao:'1.3 Turbo AT Impetus', gas:13.5, eta:9.4 },
+  { marca:'Fiat', modelo:'Fastback', versao:'1.0 Turbo AT', gas:13.8, eta:9.6 },
+  { marca:'Fiat', modelo:'Fastback', versao:'1.3 Turbo AT Abarth', gas:13.0, eta:9.1 },
+  { marca:'Fiat', modelo:'Strada', versao:'1.3 Firefly MT', gas:13.5, eta:9.5 },
+  { marca:'Fiat', modelo:'Strada', versao:'1.3 Firefly AT', gas:13.0, eta:9.1 },
+  { marca:'Fiat', modelo:'Toro', versao:'1.3 Turbo AT Freedom', gas:12.8, eta:9.0 },
+  { marca:'Fiat', modelo:'Toro', versao:'2.0 Diesel AT Ultra', gas:11.0, eta:0 },
+  { marca:'Fiat', modelo:'Fiorino', versao:'1.4 Flex MT', gas:12.0, eta:8.4 },
+  { marca:'Fiat', modelo:'Doblo', versao:'1.8 Flex MT', gas:11.5, eta:8.0 },
+  { marca:'Fiat', modelo:'Uno', versao:'1.0 Fire MT (até 2021)', gas:13.0, eta:9.1 },
+  { marca:'Fiat', modelo:'Palio', versao:'1.0 Fire MT (até 2017)', gas:12.5, eta:8.7 },
+  { marca:'Fiat', modelo:'Bravo', versao:'1.8 Dualogic (até 2015)', gas:12.0, eta:8.4 },
+  { marca:'Fiat', modelo:'Linea', versao:'1.8 Dualogic (até 2016)', gas:12.2, eta:8.5 },
+  // ── RENAULT ──
+  { marca:'Renault', modelo:'Kwid', versao:'1.0 SCe MT', gas:15.1, eta:10.6 },
+  { marca:'Renault', modelo:'Kwid', versao:'1.0 SCe AT E-Tech', gas:14.5, eta:10.1 },
+  { marca:'Renault', modelo:'Sandero', versao:'1.0 16V Authentique 2011', gas:11.5, eta:8.0 },
+  { marca:'Renault', modelo:'Sandero', versao:'1.0 MT Evolution (2022+)', gas:13.0, eta:9.1 },
+  { marca:'Renault', modelo:'Sandero', versao:'1.6 MT Stepway (2015-2021)', gas:12.0, eta:8.4 },
+  { marca:'Renault', modelo:'Sandero', versao:'1.0 MT Authentique (2015-2021)', gas:12.5, eta:8.7 },
+  { marca:'Renault', modelo:'Logan', versao:'1.0 MT Zen (2022+)', gas:13.2, eta:9.2 },
+  { marca:'Renault', modelo:'Logan', versao:'1.6 MT Zen (2015-2021)', gas:12.5, eta:8.7 },
+  { marca:'Renault', modelo:'Logan', versao:'1.6 AT Iconic (2015-2021)', gas:11.8, eta:8.3 },
+  { marca:'Renault', modelo:'Stepway', versao:'1.0 Turbo MT (2022+)', gas:13.8, eta:9.6 },
+  { marca:'Renault', modelo:'Stepway', versao:'1.6 MT (2017-2021)', gas:12.0, eta:8.4 },
+  { marca:'Renault', modelo:'Duster', versao:'1.6 CVT 4x2 (2022+)', gas:13.0, eta:9.1 },
+  { marca:'Renault', modelo:'Duster', versao:'2.0 MT 4x4 (anterior)', gas:11.0, eta:7.7 },
+  { marca:'Renault', modelo:'Duster', versao:'1.3 Turbo AT (2023+)', gas:13.5, eta:9.4 },
+  { marca:'Renault', modelo:'Kardian', versao:'1.0 Turbo AT (2024+)', gas:14.0, eta:9.8 },
+  { marca:'Renault', modelo:'Captur', versao:'1.3 Turbo AT (2023+)', gas:13.2, eta:9.2 },
+  { marca:'Renault', modelo:'Captur', versao:'2.0 AT (2017-2022)', gas:11.5, eta:8.1 },
+  { marca:'Renault', modelo:'Oroch', versao:'1.3 Turbo AT (2022+)', gas:13.0, eta:9.1 },
+  { marca:'Renault', modelo:'Oroch', versao:'2.0 MT Dynamique (anterior)', gas:11.2, eta:7.8 },
+  { marca:'Renault', modelo:'Master', versao:'2.3 Diesel MT', gas:9.0, eta:0 },
+  // ── PEUGEOT ──
+  { marca:'Peugeot', modelo:'208', versao:'1.0 MT Like (2021+)', gas:14.5, eta:10.1 },
+  { marca:'Peugeot', modelo:'208', versao:'1.0 AT Griffe (2021+)', gas:13.8, eta:9.6 },
+  { marca:'Peugeot', modelo:'208', versao:'1.6 AT Feline (2015-2019)', gas:13.0, eta:9.1 },
+  { marca:'Peugeot', modelo:'2008', versao:'1.2 AT Griffe (2022+)', gas:14.0, eta:9.8 },
+  { marca:'Peugeot', modelo:'2008', versao:'1.6 AT Griffe (2017-2021)', gas:12.5, eta:8.7 },
+  { marca:'Peugeot', modelo:'3008', versao:'1.6 THP AT (importado)', gas:11.5, eta:0 },
+  { marca:'Peugeot', modelo:'408', versao:'1.6 THP AT (importado)', gas:12.0, eta:0 },
+  { marca:'Peugeot', modelo:'Landtrek', versao:'1.9 Diesel MT', gas:11.5, eta:0 },
+  { marca:'Peugeot', modelo:'Partner', versao:'1.6 Diesel MT', gas:13.0, eta:0 },
+  { marca:'Peugeot', modelo:'Expert', versao:'2.0 Diesel MT', gas:11.0, eta:0 },
+  // ── TOYOTA ──
+  { marca:'Toyota', modelo:'Yaris', versao:'1.5 XLS AT CVT Sedan', gas:14.8, eta:10.4 },
+  { marca:'Toyota', modelo:'Yaris', versao:'1.5 XLS MT Hatch', gas:15.5, eta:10.8 },
+  { marca:'Toyota', modelo:'Yaris', versao:'1.5 XL MT (base)', gas:15.0, eta:10.5 },
+  { marca:'Toyota', modelo:'Corolla', versao:'2.0 XEi AT CVT', gas:14.2, eta:10.0 },
+  { marca:'Toyota', modelo:'Corolla', versao:'1.8 Hybrid AT', gas:19.5, eta:0 },
+  { marca:'Toyota', modelo:'Corolla Cross', versao:'2.0 XRE AT CVT', gas:13.5, eta:9.4 },
+  { marca:'Toyota', modelo:'Corolla Cross', versao:'1.8 Hybrid AT', gas:18.0, eta:0 },
+  { marca:'Toyota', modelo:'RAV4', versao:'2.5 Hybrid AT AWD', gas:16.5, eta:0 },
+  { marca:'Toyota', modelo:'Hilux', versao:'2.8 Diesel AT SRX', gas:10.0, eta:0 },
+  { marca:'Toyota', modelo:'Hilux', versao:'2.8 Diesel MT SR', gas:10.5, eta:0 },
+  { marca:'Toyota', modelo:'SW4', versao:'2.8 Diesel AT SRX', gas:9.8, eta:0 },
+  { marca:'Toyota', modelo:'Prius', versao:'1.8 Hybrid AT', gas:22.0, eta:0 },
+  { marca:'Toyota', modelo:'Etios', versao:'1.5 MT Sedan (até 2022)', gas:14.0, eta:9.8 },
+  { marca:'Toyota', modelo:'Etios', versao:'1.5 MT Hatch (até 2022)', gas:14.5, eta:10.1 },
+  { marca:'Toyota', modelo:'Camry', versao:'2.5 Hybrid AT', gas:17.0, eta:0 },
+  // ── HONDA ──
+  { marca:'Honda', modelo:'Fit', versao:'1.5 EX AT CVT (2015-2021)', gas:14.8, eta:10.4 },
+  { marca:'Honda', modelo:'Fit', versao:'1.5 LX MT (2015-2021)', gas:15.5, eta:10.8 },
+  { marca:'Honda', modelo:'City', versao:'1.5 EXL AT CVT Sedan', gas:14.2, eta:9.9 },
+  { marca:'Honda', modelo:'City', versao:'1.5 EX MT Hatch', gas:14.8, eta:10.4 },
+  { marca:'Honda', modelo:'City', versao:'1.5 Hybrid AT e:HEV', gas:21.0, eta:0 },
+  { marca:'Honda', modelo:'Civic', versao:'2.0 EXL AT CVT (2022+)', gas:13.5, eta:9.8 },
+  { marca:'Honda', modelo:'Civic', versao:'1.5 Turbo AT Si (2022+)', gas:12.5, eta:8.7 },
+  { marca:'Honda', modelo:'Civic', versao:'2.0 EXL AT (2017-2021)', gas:13.2, eta:9.2 },
+  { marca:'Honda', modelo:'HR-V', versao:'1.5 Turbo AT EXL (2022+)', gas:13.0, eta:9.1 },
+  { marca:'Honda', modelo:'HR-V', versao:'1.8 EXL AT CVT (2015-2021)', gas:12.5, eta:8.8 },
+  { marca:'Honda', modelo:'WR-V', versao:'1.5 AT EXL (2023+)', gas:13.5, eta:9.4 },
+  { marca:'Honda', modelo:'CR-V', versao:'1.5 Turbo AT AWD', gas:12.0, eta:8.4 },
+  { marca:'Honda', modelo:'ZR-V', versao:'1.5 Turbo AT (2023+)', gas:12.8, eta:9.0 },
+  { marca:'Honda', modelo:'Accord', versao:'2.0 Hybrid AT (importado)', gas:17.5, eta:0 },
+  // ── HYUNDAI ──
+  { marca:'Hyundai', modelo:'HB20', versao:'1.0 TB MT Vision (2020+)', gas:14.5, eta:10.1 },
+  { marca:'Hyundai', modelo:'HB20', versao:'1.0 TB AT Platinum (2020+)', gas:13.8, eta:9.6 },
+  { marca:'Hyundai', modelo:'HB20', versao:'1.6 MT (2012-2019)', gas:13.0, eta:9.1 },
+  { marca:'Hyundai', modelo:'HB20', versao:'1.0 MT Unique (2012-2019)', gas:13.8, eta:9.6 },
+  { marca:'Hyundai', modelo:'HB20S', versao:'1.0 TB MT Sedan (2020+)', gas:14.2, eta:9.9 },
+  { marca:'Hyundai', modelo:'HB20S', versao:'1.6 AT Sedan (2012-2019)', gas:12.5, eta:8.7 },
+  { marca:'Hyundai', modelo:'Creta', versao:'1.0 TB AT Action (2023+)', gas:13.8, eta:9.6 },
+  { marca:'Hyundai', modelo:'Creta', versao:'1.0 TB MT Action (2023+)', gas:14.5, eta:10.1 },
+  { marca:'Hyundai', modelo:'Creta', versao:'2.0 AT Prestige (2017-2022)', gas:12.0, eta:8.4 },
+  { marca:'Hyundai', modelo:'Creta', versao:'1.6 MT Smart (2017-2022)', gas:13.0, eta:9.1 },
+  { marca:'Hyundai', modelo:'Tucson', versao:'1.6 TB AT 4x2 (2022+)', gas:12.5, eta:8.7 },
+  { marca:'Hyundai', modelo:'Tucson', versao:'2.0 AT (2016-2021)', gas:11.8, eta:8.3 },
+  { marca:'Hyundai', modelo:'Santa Fe', versao:'3.5 V6 AT (importado)', gas:10.5, eta:0 },
+  { marca:'Hyundai', modelo:'i30', versao:'1.6 AT Fastback (2020+)', gas:13.5, eta:9.4 },
+  { marca:'Hyundai', modelo:'Elantra', versao:'2.0 AT GLS (importado)', gas:13.0, eta:0 },
+  // ── NISSAN ──
+  { marca:'Nissan', modelo:'Kicks', versao:'1.6 AT Exclusive (2017+)', gas:13.0, eta:9.1 },
+  { marca:'Nissan', modelo:'Kicks', versao:'1.6 MT Sense (2017+)', gas:13.8, eta:9.6 },
+  { marca:'Nissan', modelo:'Kicks', versao:'1.6 AT e-Power Híbrido', gas:17.5, eta:0 },
+  { marca:'Nissan', modelo:'Versa', versao:'1.6 AT Exclusive (2020+)', gas:13.5, eta:9.4 },
+  { marca:'Nissan', modelo:'Versa', versao:'1.6 MT Sense (2020+)', gas:14.2, eta:9.9 },
+  { marca:'Nissan', modelo:'March', versao:'1.6 AT SL (até 2022)', gas:13.2, eta:9.2 },
+  { marca:'Nissan', modelo:'March', versao:'1.0 MT S (até 2022)', gas:13.8, eta:9.6 },
+  { marca:'Nissan', modelo:'Frontier', versao:'2.3 Turbo Diesel AT PRO-4X', gas:10.0, eta:0 },
+  { marca:'Nissan', modelo:'Frontier', versao:'2.3 Turbo Diesel MT S', gas:10.5, eta:0 },
+  { marca:'Nissan', modelo:'Sentra', versao:'2.0 AT SV (importado)', gas:13.5, eta:0 },
+  { marca:'Nissan', modelo:'X-Trail', versao:'2.5 AT CVT (importado)', gas:12.0, eta:0 },
+];
+
+let veiculoAtual = { modelo:'Honda Civic 2022', motor:'2.0 Flex', gas:13.5, eta:9.8, tanque:50 };
+let historico = JSON.parse(localStorage.getItem('historico') || '[]');
+let alertas = JSON.parse(localStorage.getItem('alertas') || '[]');
+let postosCustom = JSON.parse(localStorage.getItem('postos') || '[]');
+
+const postosSimulados = [
+  { nome:'Ipiranga Centro', dist:'0.4 km', gas:5.89, eta:3.49 },
+  { nome:'Shell Av. Paulista', dist:'0.8 km', gas:5.95, eta:3.52 },
+  { nome:'Posto Petrobras', dist:'1.2 km', gas:5.79, eta:3.45 },
+  { nome:'Auto Posto Estrela', dist:'1.8 km', gas:5.99, eta:3.59 },
+  { nome:'Repsol Marginal', dist:'2.3 km', gas:5.85, eta:3.48 },
+];
+
+// ═══════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  const hoje = new Date().toISOString().split('T')[0];
+  document.getElementById('h-data').value = hoje;
+  preencherMarcas();
+  renderTabela();
+  renderHistorico();
+  renderPostos([...postosSimulados, ...postosCustom]);
+  atualizarVeiculoResumo();
+  calcular();
+  preencherViagem();
+});
+
+// ═══════════════════════════════════════
+//  NAVEGAÇÃO
+// ═══════════════════════════════════════
+function showView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.bnav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  const navs = document.querySelectorAll('.nav-item');
+  const labels = ['comparar','veiculo','historico','postos','alertas','viagem'];
+  const idx = labels.indexOf(id);
+  if (idx >= 0) navs[idx].classList.add('active');
+  const bnavEl = document.getElementById('bnav-' + id);
+  if (bnavEl) bnavEl.classList.add('active');
+  window.scrollTo(0, 0);
+  // Auto-buscar postos ao entrar na aba (só na primeira vez)
+  if (id === 'postos' && !userLat) {
+    setTimeout(detectarLocalizacao, 300);
+  }
+}
+
+// ═══════════════════════════════════════
+//  CÁLCULO PRINCIPAL
+// ═══════════════════════════════════════
+function calcular() {
+  const pe = parseFloat(document.getElementById('preco-etanol').value) || 0;
+  const pg = parseFloat(document.getElementById('preco-gasolina').value) || 0;
+  if (!pe || !pg) return;
+
+  const relacao = pe / pg;
+  const pontoEq = veiculoAtual.eta / veiculoAtual.gas;
+  const pct = relacao / pontoEq;
+
+  const box = document.getElementById('resultado-box');
+  const fuelEl = document.getElementById('resultado-fuel');
+  const subEl = document.getElementById('resultado-sub');
+  const fillEl = document.getElementById('balance-fill');
+  const relEl = document.getElementById('relacao-txt');
+  const statsRow = document.getElementById('stats-row');
+
+  const relacaoPct = (relacao * 100).toFixed(1);
+  const eqPct = (pontoEq * 100).toFixed(1);
+  relEl.textContent = `Relação: ${relacaoPct}% / Eq: ${eqPct}%`;
+
+  // Atualizar status de alertas
+  document.getElementById('relacao-status').textContent = relacaoPct + '%';
+
+  const fillPct = Math.min(100, Math.max(5, (relacao / pontoEq) * 50));
+  fillEl.style.width = fillPct + '%';
+
+  let economia = 0, melhor = '';
+
+  if (relacao < pontoEq) {
+    // Etanol compensa
+    melhor = 'etanol';
+    box.className = 'result-box green';
+    fuelEl.textContent = '🟢 Etanol';
+    fillEl.style.background = 'var(--green)';
+    const custoEta100 = (pe / veiculoAtual.eta) * 100;
+    const custoGas100 = (pg / veiculoAtual.gas) * 100;
+    economia = custoGas100 - custoEta100;
+    subEl.textContent = `Economia de R$ ${economia.toFixed(2)} por 100 km · Relação ${relacaoPct}% < ${eqPct}%`;
+    document.getElementById('dot-relacao').style.background = 'var(--green)';
+  } else if (relacao > pontoEq) {
+    // Gasolina compensa
+    melhor = 'gasolina';
+    box.className = 'result-box amber';
+    fuelEl.textContent = '🔵 Gasolina';
+    fillEl.style.background = 'var(--amber)';
+    const custoEta100 = (pe / veiculoAtual.eta) * 100;
+    const custoGas100 = (pg / veiculoAtual.gas) * 100;
+    economia = custoEta100 - custoGas100;
+    subEl.textContent = `Economia de R$ ${economia.toFixed(2)} por 100 km · Relação ${relacaoPct}% > ${eqPct}%`;
+    document.getElementById('dot-relacao').style.background = 'var(--amber)';
+  } else {
+    box.className = 'result-box neutral';
+    fuelEl.textContent = '⚖️ Empate';
+    subEl.textContent = 'Os combustíveis têm custo equivalente';
+    statsRow.style.display = 'none';
+    return;
+  }
+
+  // Stats: economia por tanque / mês / ano
+  const km100 = 100;
+  const tanque = veiculoAtual.tanque || 50;
+  const ecoTanque = economia * (tanque / km100);
+  const ecoMes = economia * (1500 / km100); // ~1500km/mês
+  const ecoAno = ecoMes * 12;
+
+  document.getElementById('stat-tank').textContent = 'R$ ' + ecoTanque.toFixed(0);
+  document.getElementById('stat-mes').textContent = 'R$ ' + ecoMes.toFixed(0);
+  document.getElementById('stat-ano').textContent = 'R$ ' + ecoAno.toFixed(0);
+  statsRow.style.display = 'flex';
+
+  // Atualizar gráfico
+  const custoEta = (pe / veiculoAtual.eta) * 100;
+  const custoGas = (pg / veiculoAtual.gas) * 100;
+  const maxCusto = Math.max(custoEta, custoGas);
+  const hEta = Math.max(10, (custoEta / maxCusto) * 80);
+  const hGas = Math.max(10, (custoGas / maxCusto) * 80);
+  document.getElementById('bar-etanol').style.height = hEta + '%';
+  document.getElementById('bar-gasolina').style.height = hGas + '%';
+  document.getElementById('bar-etanol-val').textContent = 'R$ ' + custoEta.toFixed(2);
+  document.getElementById('bar-gasolina-val').textContent = 'R$ ' + custoGas.toFixed(2);
+
+  // Verificar alertas
+  verificarAlertas(relacao, pontoEq);
+}
+
+// ═══════════════════════════════════════
+//  VEÍCULO
+// ═══════════════════════════════════════
+function preencherMarcas() {
+  const marcas = [...new Set(veiculosDB.map(v => v.marca))].sort();
+  const sel = document.getElementById('sel-marca');
+  marcas.forEach(m => {
+    const o = document.createElement('option');
+    o.value = m; o.textContent = m;
+    sel.appendChild(o);
+  });
+}
+
+function atualizarModelos() {
+  const marca = document.getElementById('sel-marca').value;
+  const modelos = [...new Set(veiculosDB.filter(v => v.marca === marca).map(v => v.modelo))].sort();
+  const sel = document.getElementById('sel-modelo');
+  sel.innerHTML = '<option value="">Selecione o modelo...</option>';
+  modelos.forEach(m => {
+    const o = document.createElement('option');
+    o.value = m; o.textContent = m;
+    sel.appendChild(o);
+  });
+  document.getElementById('sel-versao').innerHTML = '<option value="">Selecione a versão...</option>';
+}
+
+function atualizarVersoes() {
+  const marca = document.getElementById('sel-marca').value;
+  const modelo = document.getElementById('sel-modelo').value;
+  const versoes = veiculosDB.filter(v => v.marca === marca && v.modelo === modelo);
+  const sel = document.getElementById('sel-versao');
+  sel.innerHTML = '<option value="">Selecione a versão...</option>';
+  versoes.forEach(v => {
+    const o = document.createElement('option');
+    o.value = JSON.stringify(v);
+    o.textContent = v.versao;
+    sel.appendChild(o);
+  });
+}
+
+function selecionarVersao() {
+  const val = document.getElementById('sel-versao').value;
+  if (!val) return;
+  const v = JSON.parse(val);
+  document.getElementById('manual-g').value = v.gas;
+  document.getElementById('manual-e').value = v.eta;
+  mostrarDadosVeiculo(v);
+}
+
+function atualizarManual() {
+  const g = parseFloat(document.getElementById('manual-g').value);
+  const e = parseFloat(document.getElementById('manual-e').value);
+  if (g && e) mostrarDadosVeiculo({ gas: g, eta: e });
+}
+
+function mostrarDadosVeiculo(v) {
+  const pe = (v.eta / v.gas * 100).toFixed(1);
+  const box = document.getElementById('veiculo-dados');
+  box.innerHTML = `
+    <div class="grid-2 gap-16">
+      <div class="stat-chip">
+        <div class="val">${v.gas} km/l</div>
+        <div class="lbl">🔵 Gasolina</div>
+      </div>
+      <div class="stat-chip">
+        <div class="val">${v.eta} km/l</div>
+        <div class="lbl">🟢 Etanol</div>
+      </div>
+    </div>
+    <div style="margin-top:14px;padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:13px">Ponto de Equilíbrio</span>
+        <strong style="color:var(--amber);font-family:var(--font-head);font-size:20px">${pe}%</strong>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${pe}%;background:var(--amber)"></div>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:6px">
+        Se relação etanol/gasolina < ${pe}%, etanol compensa
+      </div>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:var(--text-dim)">
+      <strong>Eficiência relativa do etanol:</strong> ${(v.eta/v.gas*100).toFixed(1)}% em relação à gasolina<br>
+      <strong>Custo equiv. etanol como gasolina:</strong> ${(v.eta/v.gas).toFixed(3)} × preço gasolina
+    </div>
+  `;
+}
+
+function salvarVeiculo() {
+  const g = parseFloat(document.getElementById('manual-g').value);
+  const e = parseFloat(document.getElementById('manual-e').value);
+  if (!g || !e) { toast('⚠️ Insira os dados de consumo'); return; }
+  
+  const marca = document.getElementById('sel-marca').value;
+  const modelo = document.getElementById('sel-modelo').value;
+  const versao = document.getElementById('sel-versao').options[document.getElementById('sel-versao').selectedIndex]?.text || 'Manual';
+  
+  veiculoAtual = {
+    modelo: marca && modelo ? `${marca} ${modelo}` : 'Veículo customizado',
+    motor: versao,
+    gas: g,
+    eta: e,
+    tanque: 50
+  };
+  
+  atualizarVeiculoResumo();
+  calcular();
+  preencherViagem();
+  toast('✅ Veículo salvo com sucesso!');
+}
+
+function atualizarVeiculoResumo() {
+  document.getElementById('res-modelo').textContent = veiculoAtual.modelo;
+  document.getElementById('res-motor').textContent = veiculoAtual.motor;
+  document.getElementById('res-cons-g').textContent = veiculoAtual.gas + ' km/l';
+  document.getElementById('res-cons-e').textContent = veiculoAtual.eta + ' km/l';
+  const pe = (veiculoAtual.eta / veiculoAtual.gas * 100).toFixed(1);
+  document.getElementById('res-pe').textContent = pe + '%';
+  document.getElementById('pe-status').textContent = pe + '%';
+}
+
+function renderTabela() {
+  const body = document.getElementById('tabela-body');
+  body.innerHTML = '';
+  veiculosDB.forEach(v => {
+    const pe = (v.eta / v.gas * 100).toFixed(1);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${v.marca} ${v.modelo}</strong></td>
+      <td>${v.versao}</td>
+      <td>${v.gas} km/l</td>
+      <td>${v.eta > 0 ? v.eta + ' km/l' : '—'}</td>
+      <td><span class="badge badge-amber">${v.eta > 0 ? pe + '%' : 'N/A'}</span></td>
+      <td><button class="btn btn-secondary btn-sm" onclick='usarVeiculo(${JSON.stringify(v)})'>Usar</button></td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+function usarVeiculo(v) {
+  veiculoAtual = { modelo: `${v.marca} ${v.modelo}`, motor: v.versao, gas: v.gas, eta: v.eta, tanque: 50 };
+  atualizarVeiculoResumo();
+  calcular();
+  preencherViagem();
+  mostrarDadosVeiculo(v);
+  document.getElementById('manual-g').value = v.gas;
+  document.getElementById('manual-e').value = v.eta;
+  toast('✅ ' + v.marca + ' ' + v.modelo + ' selecionado!');
+}
+
+// ═══════════════════════════════════════
+//  HISTÓRICO
+// ═══════════════════════════════════════
+function registrarAbastecimento() {
+  const data = document.getElementById('h-data').value;
+  const posto = document.getElementById('h-posto').value || 'Posto desconhecido';
+  const tipo = document.getElementById('h-tipo').value;
+  const preco = parseFloat(document.getElementById('h-preco').value);
+  const litros = parseFloat(document.getElementById('h-litros').value);
+  const km = parseInt(document.getElementById('h-km').value);
+
+  if (!data || !preco || !litros || !km) { toast('⚠️ Preencha todos os campos'); return; }
+
+  const item = { id: Date.now(), data, posto, tipo, preco, litros, km, total: (preco * litros).toFixed(2) };
+  historico.unshift(item);
+  localStorage.setItem('historico', JSON.stringify(historico));
+  renderHistorico();
+  calcularConsumoReal();
+  toast('✅ Abastecimento registrado!');
+
+  // Limpar
+  document.getElementById('h-posto').value = '';
+  document.getElementById('h-preco').value = '';
+  document.getElementById('h-litros').value = '';
+  document.getElementById('h-km').value = '';
+}
+
+function renderHistorico() {
+  const body = document.getElementById('historico-body');
+  if (historico.length === 0) {
+    body.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:20px">Nenhum abastecimento registrado</td></tr>';
+    return;
+  }
+  body.innerHTML = historico.map(h => `
+    <tr>
+      <td>${formatarData(h.data)}</td>
+      <td>${h.posto}</td>
+      <td><span class="badge ${h.tipo === 'etanol' ? 'badge-green' : 'badge-amber'}">${h.tipo === 'etanol' ? '🟢 Etanol' : '🔵 Gasolina'}</span></td>
+      <td>R$ ${parseFloat(h.preco).toFixed(2)}</td>
+      <td>${parseFloat(h.litros).toFixed(1)} L</td>
+      <td>${h.km.toLocaleString()} km</td>
+      <td><strong>R$ ${h.total}</strong></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deletarAbastecimento(${h.id})">✕</button></td>
+    </tr>
+  `).join('');
+  calcularConsumoReal();
+}
+
+function deletarAbastecimento(id) {
+  historico = historico.filter(h => h.id !== id);
+  localStorage.setItem('historico', JSON.stringify(historico));
+  renderHistorico();
+}
+
+function calcularConsumoReal() {
+  if (historico.length < 2) return;
+  const sorted = [...historico].sort((a,b) => a.km - b.km);
+  const kmTotal = sorted[sorted.length-1].km - sorted[0].km;
+  const litrosTotal = sorted.slice(1).reduce((s, h) => s + parseFloat(h.litros), 0);
+  if (!litrosTotal || !kmTotal) return;
+  const consumoReal = (kmTotal / litrosTotal).toFixed(1);
+
+  document.getElementById('consumo-real-box').innerHTML = `
+    <div class="stat-chip" style="margin-bottom:12px;text-align:center">
+      <div class="val" style="color:var(--green);font-size:32px">${consumoReal} km/l</div>
+      <div class="lbl">Consumo real calculado</div>
+    </div>
+    <div style="font-size:12px;color:var(--text-dim);margin-top:8px">
+      Baseado em ${sorted.length} registros · ${kmTotal.toLocaleString()} km<br>
+      ${litrosTotal.toFixed(1)} L consumidos no total
+    </div>
+    <div style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span>Consumo declarado</span>
+        <span>${veiculoAtual.gas} km/l</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" style="width:${Math.min(100, consumoReal/veiculoAtual.gas*100)}%"></div>
+      </div>
+    </div>
+  `;
+}
+
+function formatarData(d) {
+  const [y,m,day] = d.split('-');
+  return `${day}/${m}/${y}`;
+}
+
+// ═══════════════════════════════════════
+//  POSTOS + GEOLOCALIZAÇÃO
+// ═══════════════════════════════════════
+let userLat = null, userLng = null;
+
+async function buscarPostosOSM(lat, lng) {
+  const raio = 3000; // 3km
+  const query = `
+    [out:json][timeout:15];
+    (
+      node["amenity"="fuel"](around:${raio},${lat},${lng});
+      way["amenity"="fuel"](around:${raio},${lat},${lng});
+    );
+    out center 20;
+  `;
+  try {
+    const res = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      body: query
+    });
+    const data = await res.json();
+    return data.elements.map(el => {
+      const elLat = el.lat || el.center?.lat;
+      const elLng = el.lon || el.center?.lon;
+      const dist = calcDist(lat, lng, elLat, elLng);
+      return {
+        nome: el.tags?.name || el.tags?.brand || 'Posto de Combustível',
+        dist: dist < 1 ? `${Math.round(dist*1000)} m` : `${dist.toFixed(1)} km`,
+        distNum: dist,
+        gas: null, eta: null,
+        osm: true
+      };
+    }).sort((a,b) => a.distNum - b.distNum).slice(0, 10);
+  } catch(e) {
+    return [];
+  }
+}
+
+function calcDist(lat1, lon1, lat2, lon2) {
+  if (!lat2 || !lon2) return 99;
+  const R = 6371;
+  const dLat = (lat2-lat1)*Math.PI/180;
+  const dLon = (lon2-lon1)*Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+async function detectarLocalizacao() {
+  if (!navigator.geolocation) { toast('⚠️ Geolocalização não suportada neste navegador'); return; }
+  const btn = document.querySelector('#view-postos .btn-primary');
+  if (btn) { btn.textContent = '⏳ Detectando...'; btn.disabled = true; }
+  document.getElementById('map-label').textContent = '⏳ Obtendo localização...';
+
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      userLat = pos.coords.latitude;
+      userLng = pos.coords.longitude;
+      const lat = userLat.toFixed(4);
+      const lng = userLng.toFixed(4);
+      document.getElementById('map-label').textContent = `📍 ${lat}, ${lng} · Buscando postos...`;
+      toast('📍 Localização obtida! Buscando postos...');
+
+      // Buscar postos reais no OpenStreetMap
+      const osmPostos = await buscarPostosOSM(userLat, userLng);
+
+      if (btn) { btn.textContent = '🔄 Atualizar postos'; btn.disabled = false; }
+
+      if (osmPostos.length > 0) {
+        document.getElementById('map-label').textContent = `📍 ${lat}, ${lng} · ${osmPostos.length} postos encontrados`;
+        // Mescla OSM com preços reportados pelo usuário
+        const merged = osmPostos.map(p => {
+          const custom = postosCustom.find(c => c.nome === p.nome);
+          return custom ? { ...p, gas: custom.gas, eta: custom.eta } : p;
+        });
+        renderPostos([...merged, ...postosCustom]);
+      } else {
+        document.getElementById('map-label').textContent = `📍 ${lat}, ${lng} · Sem postos no OSM, exibindo exemplos`;
+        renderPostos([...postosSimulados, ...postosCustom]);
+      }
+    },
+    (err) => {
+      if (btn) { btn.textContent = '🗺️ Tentar novamente'; btn.disabled = false; }
+      let msg = '⚠️ Não foi possível obter localização';
+      if (err.code === 1) msg = '⚠️ Permissão de localização negada. Permita no navegador e tente novamente.';
+      if (err.code === 2) msg = '⚠️ Posição indisponível. Verifique seu GPS/Wi-Fi.';
+      if (err.code === 3) msg = '⚠️ Tempo esgotado. Tente novamente.';
+      document.getElementById('map-label').textContent = '📍 Localização não disponível';
+      toast(msg);
+      renderPostos([...postosSimulados, ...postosCustom]);
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+  );
+}
+
+function renderPostos(postos) {
+  const grid = document.getElementById('postos-grid');
+  if (!postos.length) {
+    grid.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:16px 0;grid-column:1/-1">Nenhum posto encontrado. Use sua localização ou reporte um preço abaixo.</div>';
+    return;
+  }
+  grid.innerHTML = postos.map(p => {
+    const temPreco = p.gas && p.eta;
+    const onclick = temPreco ? `usarPrecosPosto(${p.gas},${p.eta})` : `abrirReportarPreco('${p.nome.replace(/'/g,"\'")}')`;
+    const precoHtml = temPreco
+      ? `<div class="posto-prices">
+           <div class="fuel-tag"><div class="ft-lbl">🔵 Gasolina</div><div class="ft-val">R$ ${parseFloat(p.gas).toFixed(2)}</div></div>
+           <div class="fuel-tag"><div class="ft-lbl">🟢 Etanol</div><div class="ft-val">R$ ${parseFloat(p.eta).toFixed(2)}</div></div>
+         </div>`
+      : `<div style="font-size:11px;color:var(--text-muted);margin-top:6px;padding:6px 8px;background:var(--surface);border-radius:6px">
+           Preço não cadastrado — clique para reportar
+         </div>`;
+    return `
+    <div class="posto-card" onclick="${onclick}" title="${temPreco ? 'Usar estes preços' : 'Reportar preço'}">
+      <div class="posto-name">${p.nome}</div>
+      <div class="posto-dist">📍 ${p.dist || '?'}</div>
+      ${precoHtml}
+    </div>`;
+  }).join('');
+}
+
+function abrirReportarPreco(nome) {
+  document.getElementById('rep-posto').value = nome;
+  document.getElementById('rep-posto').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('rep-posto').focus();
+  toast('📝 Informe os preços deste posto abaixo');
+}
+
+function usarPrecosPosto(gas, eta) {
+  document.getElementById('preco-gasolina').value = gas;
+  document.getElementById('preco-etanol').value = eta;
+  calcular();
+  showView('comparar');
+  toast(`✅ Preços atualizados: Gasolina R$${gas} · Etanol R$${eta}`);
+}
+
+function reportarPreco() {
+  const nome = document.getElementById('rep-posto').value;
+  const gas = parseFloat(document.getElementById('rep-gas').value);
+  const eta = parseFloat(document.getElementById('rep-eta').value);
+  if (!nome || !gas || !eta) { toast('⚠️ Preencha todos os campos'); return; }
+  const novo = { nome, dist: 'Reportado por você', gas, eta };
+  postosCustom.unshift(novo);
+  localStorage.setItem('postos', JSON.stringify(postosCustom));
+  renderPostos([...postosSimulados, ...postosCustom]);
+  document.getElementById('rep-posto').value = '';
+  document.getElementById('rep-gas').value = '';
+  document.getElementById('rep-eta').value = '';
+  toast('✅ Preço reportado com sucesso!');
+}
+
+// ═══════════════════════════════════════
+//  ALERTAS
+// ═══════════════════════════════════════
+function criarAlerta() {
+  const tipo = document.getElementById('alerta-tipo').value;
+  const posto = document.getElementById('alerta-posto').value || 'Qualquer posto';
+  const valor = document.getElementById('alerta-valor').value;
+  
+  const alerta = { id: Date.now(), tipo, posto, valor, ativo: true, criado: new Date().toLocaleDateString('pt-BR') };
+  alertas.push(alerta);
+  localStorage.setItem('alertas', JSON.stringify(alertas));
+  renderAlertas();
+  toast('🔔 Alerta criado!');
+}
+
+function renderAlertas() {
+  const lista = document.getElementById('alertas-lista');
+  if (alertas.length === 0) { lista.innerHTML = '<div style="color:var(--text-muted);font-size:13px;padding:12px 0">Nenhum alerta configurado</div>'; return; }
+  lista.innerHTML = alertas.map(a => `
+    <div class="alert-item">
+      <div class="alert-dot" style="background:var(--green)"></div>
+      <div class="alert-text">${a.tipo} — <strong>${a.posto}</strong>${a.valor ? ' · R$ ' + a.valor : ''}</div>
+      <div class="alert-time">${a.criado}</div>
+      <span class="badge badge-green">✓ Ativo</span>
+      <button class="btn btn-danger btn-sm" onclick="deletarAlerta(${a.id})">✕</button>
+    </div>
+  `).join('');
+}
+
+function deletarAlerta(id) {
+  alertas = alertas.filter(a => a.id !== id);
+  localStorage.setItem('alertas', JSON.stringify(alertas));
+  renderAlertas();
+}
+
+function verificarAlertas(relacao, pontoEq) {
+  // Simples verificação: se relação cruza ponto de equilíbrio
+  if (alertas.some(a => a.tipo.includes('ponto de equilíbrio'))) {
+    if (relacao < pontoEq) {
+      document.getElementById('alert-count').style.background = 'var(--green)';
+    }
+  }
+}
+
+// ═══════════════════════════════════════
+//  VIAGEM
+// ═══════════════════════════════════════
+function preencherViagem() {
+  document.getElementById('v-cons-g').value = veiculoAtual.gas;
+  document.getElementById('v-cons-e').value = veiculoAtual.eta;
+}
+
+function calcularViagem() {
+  const dist = parseFloat(document.getElementById('v-dist').value);
+  const eta = parseFloat(document.getElementById('v-eta').value);
+  const gas = parseFloat(document.getElementById('v-gas').value);
+  const cg = parseFloat(document.getElementById('v-cons-g').value);
+  const ce = parseFloat(document.getElementById('v-cons-e').value);
+  const tanque = parseFloat(document.getElementById('v-tanque').value) || 50;
+
+  if (!dist || !cg) return;
+
+  const litrosGas = dist / cg;
+  const litrosEta = ce ? dist / ce : null;
+  const custoGas = gas ? litrosGas * gas : null;
+  const custoEta = (eta && litrosEta) ? litrosEta * eta : null;
+
+  const paradas = Math.ceil(litrosGas / tanque) - 1;
+
+  let html = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+      <div class="stat-chip amber">
+        <div class="val">${litrosGas.toFixed(1)} L</div>
+        <div class="lbl">🔵 Litros Gasolina</div>
+      </div>
+      ${litrosEta ? `<div class="stat-chip green">
+        <div class="val">${litrosEta.toFixed(1)} L</div>
+        <div class="lbl">🟢 Litros Etanol</div>
+      </div>` : ''}
+      ${custoGas ? `<div class="stat-chip amber">
+        <div class="val">R$ ${custoGas.toFixed(2)}</div>
+        <div class="lbl">💰 Custo Gasolina</div>
+      </div>` : ''}
+      ${custoEta ? `<div class="stat-chip green">
+        <div class="val">R$ ${custoEta.toFixed(2)}</div>
+        <div class="lbl">💰 Custo Etanol</div>
+      </div>` : ''}
+    </div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;font-size:12px;color:var(--text-dim)">
+      <strong style="color:var(--text)">📊 Resumo da rota</strong><br>
+      ${dist.toLocaleString()} km · ${paradas > 0 ? paradas + ' parada(s) para abastecer' : 'Sem paradas necessárias'} · Tanque: ${tanque}L
+    </div>
+  `;
+
+  document.getElementById('viagem-resultado').innerHTML = html;
+
+  // Comparativo
+  if (custoGas && custoEta) {
+    const melhor = custoEta < custoGas ? 'Etanol' : 'Gasolina';
+    const economia = Math.abs(custoGas - custoEta);
+    const cor = melhor === 'Etanol' ? 'var(--green)' : 'var(--amber)';
+    document.getElementById('viagem-comparativo').innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:24px">
+        <div style="text-align:center">
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">🟢 Etanol</div>
+          <div style="font-family:var(--font-head);font-size:24px;font-weight:800;color:var(--green)">R$ ${custoEta.toFixed(2)}</div>
+        </div>
+        <div style="text-align:center;padding:0 16px">
+          <div style="font-size:11px;color:var(--text-muted)">VENCEDOR</div>
+          <div style="font-family:var(--font-head);font-size:18px;font-weight:800;color:${cor}">${melhor}</div>
+          <div style="font-size:12px;color:var(--green);margin-top:2px">economiza R$ ${economia.toFixed(2)}</div>
+        </div>
+        <div style="text-align:center">
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">🔵 Gasolina</div>
+          <div style="font-family:var(--font-head);font-size:24px;font-weight:800;color:var(--amber)">R$ ${custoGas.toFixed(2)}</div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+// ═══════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+</script>
+</body>
+</html>

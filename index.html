@@ -1135,7 +1135,8 @@ const veiculosDB = [
   { marca:'Nissan', modelo:'X-Trail', versao:'2.5 AT CVT (importado)', gas:12.0, eta:0 },
 ];
 
-let veiculoAtual = { modelo:'Honda Civic 2022', motor:'2.0 Flex', gas:13.5, eta:9.8, tanque:50 };
+const _vSalvo = localStorage.getItem('veiculo');
+let veiculoAtual = _vSalvo ? JSON.parse(_vSalvo) : { modelo:'Honda Civic 2022', motor:'2.0 Flex', gas:13.5, eta:9.8, tanque:50 };
 let historico = JSON.parse(localStorage.getItem('historico') || '[]');
 let alertas = JSON.parse(localStorage.getItem('alertas') || '[]');
 let postosCustom = JSON.parse(localStorage.getItem('postos') || '[]');
@@ -1157,10 +1158,26 @@ document.addEventListener('DOMContentLoaded', () => {
   preencherMarcas();
   renderTabela();
   renderHistorico();
+  renderAlertas();
   renderPostos([...postosSimulados, ...postosCustom]);
   atualizarVeiculoResumo();
   calcular();
   preencherViagem();
+
+  // Restaurar campos do formulário de veículo com o último salvo
+  if (localStorage.getItem('veiculo')) {
+    document.getElementById('manual-g').value = veiculoAtual.gas;
+    document.getElementById('manual-e').value = veiculoAtual.eta;
+    mostrarDadosVeiculo(veiculoAtual);
+  }
+
+  // Restaurar preços anteriores
+  const precosalvos = JSON.parse(localStorage.getItem('precos') || 'null');
+  if (precosalvos) {
+    document.getElementById('preco-etanol').value = precosalvos.eta;
+    document.getElementById('preco-gasolina').value = precosalvos.gas;
+    calcular();
+  }
 });
 
 // ═══════════════════════════════════════
@@ -1267,6 +1284,9 @@ function calcular() {
   document.getElementById('bar-gasolina').style.height = hGas + '%';
   document.getElementById('bar-etanol-val').textContent = 'R$ ' + custoEta.toFixed(2);
   document.getElementById('bar-gasolina-val').textContent = 'R$ ' + custoGas.toFixed(2);
+
+  // Salvar preços no localStorage
+  localStorage.setItem('precos', JSON.stringify({ eta: pe, gas: pg }));
 
   // Verificar alertas
   verificarAlertas(relacao, pontoEq);
@@ -1377,6 +1397,7 @@ function salvarVeiculo() {
     tanque: 50
   };
   
+  localStorage.setItem('veiculo', JSON.stringify(veiculoAtual));
   atualizarVeiculoResumo();
   calcular();
   preencherViagem();
@@ -1413,6 +1434,7 @@ function renderTabela() {
 
 function usarVeiculo(v) {
   veiculoAtual = { modelo: `${v.marca} ${v.modelo}`, motor: v.versao, gas: v.gas, eta: v.eta, tanque: 50 };
+  localStorage.setItem('veiculo', JSON.stringify(veiculoAtual));
   atualizarVeiculoResumo();
   calcular();
   preencherViagem();
